@@ -39,7 +39,7 @@ namespace ExampleWebSite
                 {
                     options.CompressorFactories =
                     [
-                        new BuiltInBrotliCompressorFactory(new BuiltInBrotliCompressionSettings { Level = CompressionLevel.Fastest }),
+                        new BrotliCompressorFactory(new BrotliCompressionSettings { Level = CompressionLevel.Fastest }),
                         new DeflateCompressorFactory(new DeflateCompressionSettings { Level = CompressionLevel.Fastest }),
                         new GZipCompressorFactory(new GZipCompressionSettings { Level = CompressionLevel.Fastest })
                     ];
