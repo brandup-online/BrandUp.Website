@@ -135,3 +135,12 @@ class TestComponent extends UIElement {
 
 export default TestComponent;
 ```
+
+## Request failures
+
+Listen for `brandup:navigationerror` on the form or the application root.
+For a failed POST, `event.detail.form` identifies the form even without a submit button.
+When `event.detail.reason` is a `WebsiteRequestError`, use its `kind` (`http`, `network`,
+`timeout` or `response`) and the numeric `status` for HTTP failures. Avoid logging the form
+or the raw event. GET navigation still falls back to a full page load.
+A failed POST is never resubmitted automatically.

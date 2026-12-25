@@ -1,3 +1,4 @@
+import { pageRequest, WebsiteRequestError } from "./request-error";
 import { DOM, UIElement } from "@brandup/ui";
 import { type AJAXMethod, AjaxQueue, type AjaxRequest, type AjaxResponse } from "@brandup/ui-ajax";
 import type { NavigateContext, StartContext, StopContext, SubmitContext, MiddlewareNext } from "@brandup/ui-app";
@@ -112,17 +113,11 @@ export class WebsiteMiddlewareImpl implements WebsiteMiddleware {
             else {
                 // continue navigation
 
-                const response: AjaxResponse = await FuncHelper.minWaitAsync(() => this.__queue.enqueue({
+                const response = await pageRequest(FuncHelper.minWaitAsync(() => this.__queue.enqueue({
                     method: "GET", url: context.url, query: { "_": new Date().getTime().toString() },
                     headers: { "page-nav": current?.model.state || "" },
                     disableCache: true
-                }, context.abort), this.options.navMinTime, context.abort);
-
-                if (response.status != 200) {
-                    console.warn(`Nav request response status ${response.status}`);
-                    this.__forceNav(context);
-                    return;
-                }
+                }, context.abort), this.options.navMinTime, context.abort), context.abort);
 
                 if (response.headers.has(pageReloadHeader)) {
                     this.__forceNav(context);
@@ -195,26 +190,18 @@ export class WebsiteMiddlewareImpl implements WebsiteMiddleware {
                     query[key] = current.model.query[key];
             }
 
-            const response: AjaxResponse = await FuncHelper.minWaitAsync(() => current.page.queue.enqueue({
+            const response = await pageRequest(FuncHelper.minWaitAsync(() => current.page.queue.enqueue({
                 method, url, query,
                 headers: { "page-nav": current.model.state || "", "page-submit": "true" },
                 data: new FormData(form)
-            }, context.abort), this.options.submitMinTime, context.abort);
-
-            switch (response.status) {
-                case 200:
-                case 201:
-                    break;
-                default:
-                    throw new Error(`Submit request response status ${response.status}`);
-            }
+            }, context.abort), this.options.submitMinTime, context.abort), context.abort, true);
 
             if (await this.__processPageResponse(context, response))
                 return;
 
             if (response.type == "html") {
                 if (!response.data)
-                    throw new Error('Submit response not have html.');
+                    throw new WebsiteRequestError("response");
 
                 const contentFragment = document.createDocumentFragment();
                 const fixElem = DOM.tag("div");
@@ -314,6 +301,7 @@ export class WebsiteMiddlewareImpl implements WebsiteMiddleware {
         else if (isReload) {
             this.__loader?.keep();
             window.location.reload();
+            return true;
         }
 
         return false;
@@ -361,7 +349,7 @@ export class WebsiteMiddlewareImpl implements WebsiteMiddleware {
 
             const elem = newContent.getElementById(pageElemId);
             if (!elem)
-                throw new Error("Not found page element.");
+                throw new WebsiteRequestError("response");
             newPageElem = elem;
         }
         else {

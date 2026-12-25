@@ -1,5 +1,6 @@
 import { DOM } from "@brandup/ui";
-import { WEBSITE, NavigationModel } from "../source/index";
+import { NAVIGATION_ERROR_EVENT, type NavigationErrorDetail } from "@brandup/ui-app";
+import { WEBSITE, NavigationModel, WebsiteRequestError } from "../source/index";
 
 const firstNav: NavigationModel = {
     url: "http://localhost/", path: "/", query: {}, validationToken: "tok1", state: "state1",
@@ -59,6 +60,46 @@ beforeAll(async () => {
     await WEBSITE.run({ submitMinTime: 0, pages: {} }, () => { });
 });
 
+it.each([
+    { status: 429, body: "private", kind: "http" },
+    { status: 200, body: "<div>private</div>", kind: "response" },
+    { status: 200, body: "", kind: "response" }
+])("reports a failed POST once on the form and releases it ($status, $body)", async ({ status, body, kind }) => {
+    const form = document.querySelector("form.appform") as HTMLFormElement;
+    const events: CustomEvent<NavigationErrorDetail>[] = [];
+    const listener = (event: CustomEvent<NavigationErrorDetail>) => events.push(event);
+    document.addEventListener(NAVIGATION_ERROR_EVENT, listener);
+    const before = fetchMock.mock.calls.length;
+    fetchMock.mockResolvedValueOnce(new Response(body, { status, headers: { "content-type": "text/html" } }));
+    try {
+        form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+        await waitFor(() => !form.classList.contains("loading"));
+        expect(fetchMock.mock.calls).toHaveLength(before + 1);
+        expect(events).toHaveLength(1);
+        expect(events[0].target).toBe(form);
+        const { source, reason, form: submitted } = events[0].detail;
+        expect(source).toBe("submit");
+        expect(submitted).toBe(form);
+        expect(reason).toBeInstanceOf(WebsiteRequestError);
+        expect(reason).toMatchObject({ kind, status: kind === "http" ? status : undefined });
+        expect(form.isConnected).toBe(true);
+    }
+    finally {
+        document.removeEventListener(NAVIGATION_ERROR_EVENT, listener);
+    }
+});
+
+it("stops processing the submit response after a full reload was requested", async () => {
+    const form = document.querySelector("form.appform") as HTMLFormElement;
+    const listener = jest.fn();
+    form.addEventListener(NAVIGATION_ERROR_EVENT, listener);
+    fetchMock.mockResolvedValueOnce(new Response("", { status: 200, headers: { "page-reload": "true", "content-type": "text/html" } }));
+    form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
+    await waitFor(() => !form.classList.contains("loading"));
+    form.removeEventListener(NAVIGATION_ERROR_EVENT, listener);
+    expect(listener).not.toHaveBeenCalled();
+});
+
 it("re-renders page content from an html submit response", async () => {
     const form = document.querySelector("form.appform") as HTMLFormElement;
     form.dispatchEvent(new SubmitEvent("submit", { bubbles: true, cancelable: true }));
@@ -69,7 +110,7 @@ it("re-renders page content from an html submit response", async () => {
 });
 
 it("sends the antiforgery header with the submit request", () => {
-    const submitCall = fetchMock.mock.calls.find(c => String(c[0]).includes("/submit"));
+    const submitCall = fetchMock.mock.calls.findLast(c => String(c[0]).includes("/submit"));
     expect(submitCall).toBeDefined();
 
     const headers = submitCall![1]!.headers as any;
