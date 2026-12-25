@@ -19,6 +19,7 @@ it("accepts created only for a submission", async () => {
 it("distinguishes timeout, failed fetch, malformed JSON, cancellation and application errors", async () => {
     const fail = (reason: unknown) => pageRequest(Promise.reject(reason), signal);
     await expect(fail(new TypeError("Failed to fetch"))).rejects.toMatchObject({ kind: "network" });
+    await expect(fail(new TypeError("The Internet connection appears to be offline."))).rejects.toMatchObject({ kind: "network" });
     await expect(fail(new DOMException("expired", "TimeoutError"))).rejects.toMatchObject({ kind: "timeout" });
     await expect(fail(new SyntaxError())).rejects.toMatchObject({ kind: "response" });
     for (const reason of [new TypeError("code error"), new DOMException("cancelled", "AbortError")])

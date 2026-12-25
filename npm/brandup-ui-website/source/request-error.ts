@@ -20,7 +20,7 @@ export async function pageRequest(request: Promise<AjaxResponse>, signal: AbortS
             throw reason;
         if (reason instanceof Error && reason.name === "TimeoutError")
             throw new WebsiteRequestError("timeout");
-        if (reason instanceof TypeError && /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|network error|The network connection was lost\.)$/i.test(reason.message))
+        if (reason instanceof TypeError && /^(Failed to fetch|Load failed|NetworkError when attempting to fetch resource\.?|network error|The network connection was lost\.|The Internet connection appears to be offline\.)$/i.test(reason.message))
             throw new WebsiteRequestError("network");
         if (reason instanceof SyntaxError)
             throw new WebsiteRequestError("response");
