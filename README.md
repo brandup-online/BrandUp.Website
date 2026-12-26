@@ -443,7 +443,7 @@ export class AuthMiddleware implements Middleware {
 
 ## Сборка и тесты
 
-Серверная часть (.NET 10):
+Серверная часть (.NET 11):
 
 ```
 dotnet build

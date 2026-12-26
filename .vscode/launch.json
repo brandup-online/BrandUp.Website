@@ -9,7 +9,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "launch-example",
-            "program": "${workspaceFolder}/src/ExampleWebSite/bin/Debug/net10.0/ExampleWebSite.dll",
+            "program": "${workspaceFolder}/src/ExampleWebSite/bin/Debug/net11.0/ExampleWebSite.dll",
             "args": [],
             "cwd": "${workspaceFolder}/src/ExampleWebSite",
             "stopAtEntry": false,
